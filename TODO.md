@@ -1,0 +1,1 @@
+- Save off original branch/SHA and return to it after diff, possibly.

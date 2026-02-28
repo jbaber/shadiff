@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+
+VERSION="1.2.0"
+
+print_and_exit() {
+  echo "USAGE: $0 [<commit-1>] [<commit-2>]"
+  echo "       $0 --help"
+  echo "       $0 --version"
+  echo
+  echo "If SHADIFF_SKIP_REGEX environment variable is set,"
+  echo "skip filenames matching it (grep style regex)"
+  echo
+  echo "If no commits are given,"
+  echo "  vimdiff all changed files since most recent commit"
+  echo "If <commit-1> is given alone (e.g. main or master),"
+  echo "  vimdiff all changed files between HEAD and <commit-1>"
+  echo "If both commits are given, git checkout, git checkout <commit-1>, then"
+  echo "  vimdiff all changed files between <commit-1> and <commit-2>"
+  echo
+  echo "For tab completion, add the line"
+  echo '    eval "$(shadiff --bashrc-amendments)"'
+  echo 'to your $HOME/.bashrc'
+
+  exit $1
+}
+
+# No arguments, compare to last commit
+if [[ $# -eq 0 ]] ;then
+  echo "Comparing to most recent commit ($(git rev-parse --short HEAD))"
+  if [[ -z ${SHADIFF_SKIP_REGEX} ]]; then
+    CHANGED="$(git diff --name-only HEAD |tr '\n' ' ')"
+  else
+    CHANGED="$(git diff --name-only HEAD |grep -v "$SHADIFF_SKIP_REGEX" |tr '\n' ' ')"
+  fi
+
+  NUM_CHANGED="$(echo "$CHANGED" |wc --words)"
+  if [[ $NUM_CHANGED -eq 0 ]]; then
+    echo "Clean git state.  No changed files."
+    exit 0
+  fi
+  pushd "$(git rev-parse --show-toplevel)"
+  vim -c "set tabpagemax=999 | argdo Gvdiffsplit | colorscheme just_for_diffing | silent! tab next" $CHANGED
+  popd
+  exit 0
+
+# One argument, compare to given commit
+elif [[ $# -eq 1 ]]; then
+
+  # --help
+  if [[ $1 = "--help" ]]; then
+    print_and_exit 0
+  fi
+
+  # --version
+  if [[ $1 = "--version" ]]; then
+    echo "$VERSION"
+    exit 0
+  fi
+
+  # --list-commitishes used for tab completion
+  if [[ $1 = "--list-commitishes" ]]; then
+
+    # If in a git repo
+    git diff --quiet --ignore-submodules HEAD 1>/dev/null 2>/dev/null
+    if [[ $? -eq 1 ]]; then
+      git branch -a --format='%(refname:short)'
+      echo
+      git log --pretty=format:'%h' --all
+      echo
+      git tag
+      echo
+      echo HEAD
+    fi
+
+    exit 0
+  fi
+
+  # What to put in bashrc to get tab completion
+  if [[ $1 = "--bashrc-amendments" ]]; then
+    echo 'function _shadiff_completions() {'
+    echo '  COMPREPLY=($(compgen -W "$(shadiff --list-commitishes |xargs)" "${COMP_WORDS[1]}"))'
+    echo '}'
+    echo 'complete -F _shadiff_completions shadiff'
+
+  exit 0
+fi
+
+SHA="$1"
+
+# Two arguments, checkout first argument as a commit, compare to second
+# argument as a commit
+elif [[ $# -eq 2 ]]; then
+  if [[ $1 = "--help" ]]; then
+    print_and_exit 0
+  fi
+
+  echo "Checking out '$1'"
+  git checkout "$1"
+
+  # Can't just check error since HEADless is okay, but still yields an error code
+  if [[ "$(git rev-parse HEAD)" = "$(git rev-parse $1)" ]]; then
+    SHA="$2"
+  else
+    echo "Couldn't checkout '$1'"
+    exit 1
+  fi
+
+else
+  print_and_exit 1
+fi
+
+# Actually do the comparing
+echo "Comparing to $SHA"
+pushd "$(git rev-parse --show-toplevel)"
+if [[ -z ${SHADIFF_SKIP_REGEX} ]]; then
+  vim -c "set tabpagemax=999 | argdo Gvdiffsplit $SHA | colorscheme just_for_diffing | silent! tab next " $(git diff --name-only HEAD "$SHA" |tr '\n' ' ')
+else
+  vim -c "set tabpagemax=999 | argdo Gvdiffsplit $SHA | colorscheme just_for_diffing | silent! tab next" $(git diff --name-only HEAD "$SHA" |grep -v "$SHADIFF_SKIP_REGEX" |tr '\n' ' ')
+fi
+popd
