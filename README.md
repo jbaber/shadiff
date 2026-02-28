@@ -1,3 +1,5 @@
+DESCRIPTION
+===========
 `vimdiff` all files that have changed between two commits.  Useful for code reviews.
 
 INSTALL
