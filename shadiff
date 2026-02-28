@@ -16,10 +16,6 @@ print_and_exit() {
   echo "  vimdiff all changed files between HEAD and <commit-1>"
   echo "If both commits are given, git checkout, git checkout <commit-1>, then"
   echo "  vimdiff all changed files between <commit-1> and <commit-2>"
-  echo
-  echo "For tab completion, add the line"
-  echo '    eval "$(shadiff --bashrc-amendments)"'
-  echo 'to your $HOME/.bashrc'
 
   exit $1
 }
@@ -57,35 +53,8 @@ elif [[ $# -eq 1 ]]; then
     exit 0
   fi
 
-  # --list-commitishes used for tab completion
-  if [[ $1 = "--list-commitishes" ]]; then
 
-    # If in a git repo
-    git diff --quiet --ignore-submodules HEAD 1>/dev/null 2>/dev/null
-    if [[ $? -eq 1 ]]; then
-      git branch -a --format='%(refname:short)'
-      echo
-      git log --pretty=format:'%h' --all
-      echo
-      git tag
-      echo
-      echo HEAD
-    fi
-
-    exit 0
-  fi
-
-  # What to put in bashrc to get tab completion
-  if [[ $1 = "--bashrc-amendments" ]]; then
-    echo 'function _shadiff_completions() {'
-    echo '  COMPREPLY=($(compgen -W "$(shadiff --list-commitishes |xargs)" "${COMP_WORDS[1]}"))'
-    echo '}'
-    echo 'complete -F _shadiff_completions shadiff'
-
-  exit 0
-fi
-
-SHA="$1"
+  SHA="$1"
 
 # Two arguments, checkout first argument as a commit, compare to second
 # argument as a commit

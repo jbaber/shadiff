@@ -20,14 +20,4 @@ shadiff --help
 
 to see usage statement.
 
-TAB COMPLETION
-==============
-
-Add the line
-
-    eval "$(shadiff --bashrc-amendments)"
-
-to your `$HOME/.bashrc`
-
-
 [vim-fugitive]: https://github.com/tpope/vim-fugitive
