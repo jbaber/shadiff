@@ -20,5 +20,7 @@ install: shadiff just_for_diffing.vim
 	chmod u+x ${INSTALL_LOC}/$<
 	mkdir -p ${VIM_COLOR_LOC}
 	cp -i $(word 2, $^) ${VIM_COLOR_LOC}
-	mkdir -p ${VIM_COLOR_LOC}
-	cd ${VIM_PLUGINS_LOC} && git clone https://github.com/tpope/vim-fugitive.git
+	mkdir -p ${VIM_PLUGINS_LOC}
+	-cd ${VIM_PLUGINS_LOC} && git clone https://github.com/tpope/vim-fugitive.git
+	@echo
+	@echo Make sure ${INSTALL_LOC} is in your $$'PATH'
